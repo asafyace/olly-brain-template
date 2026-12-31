@@ -1,8 +1,8 @@
 # olly-brain-template
 
-What an AI agent should know about your system before it gets paged, and a check that it's still true.
+A template for writing down what an AI agent should know about your system before it gets paged, with a check that compares those pages with the running system.
 
-An AI agent can read a thousand metrics in a minute. It still doesn't know that checkout reports other people's failures as its own, that the bank isn't yours to fix, or that retrying a failed order can charge somebody twice. Your team knows. This is a template for writing that down where an agent will read it, and for finding out when it stops being true.
+A runbook that went stale is worse for an agent than for a person. A person works around it, an agent believes it.
 
 ```mermaid
 flowchart LR
@@ -12,20 +12,32 @@ flowchart LR
   pages <-- "npm run check:live<br/>do they still agree?" --> system
 ```
 
-It comes with a small shop to try it on, and three ways to break it.
+## ✨ Technologies
 
-## Why the check matters more than the pages
+- `TypeScript`
+- `Node.js`
+- `Docker Compose`
+- `OpenTelemetry`
+- `Prometheus`
+- `Jaeger`
+- `GitHub Actions`
 
-A runbook that went stale is worse for an agent than for a person. A person shrugs and works around it. An agent believes it.
+## 🚀 Features
 
-So these pages are tested like code. Every service page lists the queries that show its health and what is normal. The check runs them and compares the pages with what the telemetry shows: which services are alive, who calls whom, which alerts exist. When a release adds a service that nobody wrote down, this is what the build says:
+- Context pages for services, runbooks and incidents, written for any AI agent
+- A check that fails when the pages and the running system stop agreeing
+- A small demo shop with three faults you can switch on
+- A debugging skill and rules for Olly, not yet tested on a live tenant
 
-```
-error    context/services: "coupons" is running and has no page: npm run draft -- coupons
-error    context/services/checkout.md: checkout -> coupons happens and is not written down
-```
+## 📍 The Process
 
-## Try it on the demo shop
+I set the goal and Claude, an AI, wrote the code, the tests and most of this text. The idea was to test context pages like code, so a demo shop came with it: healthy, broken in two ways, and changed by a new service that nobody wrote down. It was first published as `oncall-context` and then renamed.
+
+I set the goal and Claude, an AI, wrote the code, the tests and most of this text.
+
+[MIT license](LICENSE)
+
+## 🚦 Running the Project
 
 You need Docker and Node 22.18 or newer. No account and no key.
 
@@ -75,6 +87,17 @@ The bank was slow, checkout stopped waiting, and the one that gave up counted th
 
 **With an agent:** open the folder in any coding agent that can run commands and ask "What is wrong with the shop?" Many read [AGENTS.md](AGENTS.md) by themselves. If yours doesn't, tell it to. The commands above are all it needs.
 
+## Why the check matters more than the pages
+
+A runbook that went stale is worse for an agent than for a person. A person shrugs and works around it. An agent believes it.
+
+So these pages are tested like code. Every service page lists the queries that show its health and what is normal. The check runs them and compares the pages with what the telemetry shows: which services are alive, who calls whom, which alerts exist. When a release adds a service that nobody wrote down, this is what the build says:
+
+```
+error    context/services: "coupons" is running and has no page: npm run draft -- coupons
+error    context/services/checkout.md: checkout -> coupons happens and is not written down
+```
+
 ## Use it with Olly
 
 The [olly](olly) folder has a debugging skill and a few rules for Olly, the Coralogix observability agent. It has not been tested on a live tenant yet.
@@ -109,9 +132,3 @@ A value outside its normal range is only a warning. That's an incident, or a new
 ## How it's tested
 
 `npm test` covers the check itself. The build also starts the real shop four times: healthy, with each fault, and through the whole story of a new service, from the failing check to a written page. The outputs on this page come from those runs, shortened.
-
-## How it was built
-
-I set the goal and Claude, an AI, wrote the code, the tests and most of this text.
-
-[MIT license](LICENSE)
