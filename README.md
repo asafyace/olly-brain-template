@@ -33,10 +33,6 @@ flowchart LR
 
 I set the goal and Claude, an AI, wrote the code, the tests and most of this text. The idea was to test context pages like code, so a demo shop came with it: healthy, broken in two ways, and changed by a new service that nobody wrote down. It was first published as `oncall-context` and then renamed.
 
-I set the goal and Claude, an AI, wrote the code, the tests and most of this text.
-
-[MIT license](LICENSE)
-
 ## 🚦 Running the Project
 
 You need Docker and Node 22.18 or newer. No account and no key.
@@ -132,3 +128,5 @@ A value outside its normal range is only a warning. That's an incident, or a new
 ## How it's tested
 
 `npm test` covers the check itself. The build also starts the real shop four times: healthy, with each fault, and through the whole story of a new service, from the failing check to a written page. The outputs on this page come from those runs, shortened.
+
+[MIT license](LICENSE)
