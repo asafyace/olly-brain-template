@@ -45,9 +45,9 @@ npm run --silent look -- signals
 ```
 service   signal    now             normal
 checkout  errors    100 %           up to 1 %              OUTSIDE NORMAL
-checkout  time      1.6 s           up to 0.5 s            OUTSIDE NORMAL
+checkout  time      1.5 s           up to 0.5 s            OUTSIDE NORMAL
 payment   errors    0 %             up to 1 %
-payment   time      5.7 s           up to 0.4 s            OUTSIDE NORMAL
+payment   time      3.9 s           up to 0.4 s            OUTSIDE NORMAL
 stock     errors    0 %             up to 1 %
 stock     time      0.024 s         up to 0.1 s
 ```
@@ -57,10 +57,10 @@ The alert says checkout. Checkout has all the errors, and payment has none. The 
 ```
 $ npm run --silent look -- trace checkout
 checkout: POST /order 1.03 s  FAILED: gave up on payment after 1 second
-  checkout: call stock 17 ms
-  checkout: call payment 1000 ms  FAILED: gave up on payment after 1 second
-    payment: POST /charge 3.57 s
-      payment: ask the bank 3.57 s
+  checkout: call stock 23 ms
+  checkout: call payment 1.00 s  FAILED: gave up on payment after 1 second
+    payment: POST /charge 3.60 s
+      payment: ask the bank 3.60 s
 ```
 
 The bank was slow, checkout stopped waiting, and the one that gave up counted the error. [The checkout page](context/services/checkout.md) says so in advance, and [the payment page](context/services/payment.md) says why nobody should retry those orders.
@@ -73,11 +73,11 @@ The bank was slow, checkout stopped waiting, and the one that gave up counted th
 
 `npm run demo` with no fault puts it right again, and `npm run demo:stop` ends it.
 
-**With an agent:** open the folder in any coding agent that can run commands and ask "What is wrong with the shop?" It reads [AGENTS.md](AGENTS.md) by itself, or tell it to. The commands above are all it needs.
+**With an agent:** open the folder in any coding agent that can run commands and ask "What is wrong with the shop?" Many read [AGENTS.md](AGENTS.md) by themselves. If yours doesn't, tell it to. The commands above are all it needs.
 
 ## Use it for your own system
 
-It works with anything that answers Prometheus queries. Traces come from Jaeger, and you can leave them out.
+It works with anything that speaks the Prometheus API, for queries and for alert rules. Traces come from Jaeger, and you can leave them out.
 
 1. **Point it at your telemetry.** Set the address in [context/config.yaml](context/config.yaml), and the two queries that list your services and who calls whom. A token goes in `CONTEXT_TOKEN`, never in a file.
 2. **Clear out the shop.** Delete the pages in `services`, `runbooks` and `incidents`, and rewrite [system.md](context/system.md). Half a page is enough.
@@ -99,12 +99,12 @@ A value outside its normal range is only a warning. That's an incident, or a new
 
 - **I haven't measured whether agents answer better with it.** I'd expect it for faults like the slow bank, and expecting isn't measuring.
 - **The check can't judge advice.** It knows that a runbook points at real signals, not that its steps are wise. That's what the review date is for.
-- **It doesn't run an agent or fix anything.** Every command here only reads. What an agent may do in your system is decided by the access you give it, not by a sentence in AGENTS.md.
+- **It doesn't run an agent or fix anything.** Nothing here changes your system. What an agent may do in your system is decided by the access you give it, not by a sentence in AGENTS.md.
 - **The shop is a toy.** Its bank and its database are timers. The traces, the metrics and the alerts are real.
 
 ## How it's tested
 
-`npm test` covers the check itself. The build also starts the real shop four times: healthy, with each fault, and through the whole story of a new service, from the failing check to a written page. The outputs on this page come from those runs.
+`npm test` covers the check itself. The build also starts the real shop four times: healthy, with each fault, and through the whole story of a new service, from the failing check to a written page. The outputs on this page come from those runs, shortened.
 
 ## How it was built
 
