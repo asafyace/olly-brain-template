@@ -1,0 +1,50 @@
+# npm run demo                      starts everything
+# FAULT=slow-bank npm run demo      starts it broken (also: many-reads, new-service)
+#   Shop        http://localhost:8080
+#   Prometheus  http://localhost:9090
+#   Jaeger      http://localhost:16686
+name: oncall-context-demo
+
+x-service: &service
+  build: .
+  environment:
+    FAULT: ${FAULT:-}
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+    interval: 2s
+    timeout: 2s
+    retries: 15
+  depends_on: [collector]
+
+services:
+  web:
+    <<: *service
+    command: [web]
+    ports: ["127.0.0.1:8080:8080"]
+  checkout: { <<: *service, command: [checkout] }
+  payment: { <<: *service, command: [payment] }
+  stock: { <<: *service, command: [stock] }
+  # Runs all the time and is silent until something calls it.
+  coupons: { <<: *service, command: [coupons] }
+  traffic:
+    build: .
+    command: [traffic]
+    depends_on: [web]
+
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes: ["./collector.yaml:/etc/otelcol/config.yaml:ro"]
+    depends_on: [jaeger]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.19.0
+    ports: ["127.0.0.1:16686:16686"]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro

@@ -1,0 +1,22 @@
+{
+  "name": "oncall-context",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What an AI agent should know about your system before it gets paged, and a check that it is still true",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "check": "node src/cli.ts check",
+    "check:live": "node src/cli.ts check --live",
+    "look": "node src/cli.ts look",
+    "draft": "node src/cli.ts draft",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "demo": "docker compose -f demo/compose.yaml up --build --detach --wait",
+    "demo:stop": "docker compose -f demo/compose.yaml down",
+    "demo:test": "node scripts/demo_test.ts"
+  },
+  "dependencies": { "yaml": "^2.9.1" },
+  "devDependencies": { "@types/node": "^26.6.12", "typescript": "^7.1.2" }
+}
