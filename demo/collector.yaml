@@ -10,7 +10,7 @@ connectors:
     histogram:
       unit: s
       explicit:
-        buckets: [10ms, 25ms, 50ms, 100ms, 200ms, 400ms, 800ms, 1600ms, 3200ms, 6400ms]
+        buckets: [10ms, 25ms, 50ms, 100ms, 200ms, 400ms, 600ms, 800ms, 1s, 1500ms, 2s, 3s, 4s, 6s]
     metrics_flush_interval: 5s
   servicegraph:
     # A caller that gave up is finished long before the slow service is, so wait for both sides.
