@@ -22,10 +22,8 @@ test("the context in this repository is complete", () => {
 test("a misspelt name is an error, not silence", () =>
   finds({ "services/pay.md": service("pay", { calls: "[bank]", extra: "queit: true" }) }, /"queit", which is not a known name/));
 
-test("a page without front matter is an error", () => {
-  const found = check({ "services/pay.md": "Just words.\n" });
-  assert.ok(found.some((f) => /pay\.md: has no front matter/.test(f)));
-});
+test("a page without front matter is one error, and nobody else is blamed for it", () =>
+  finds({ "services/pay.md": "Just words.\n" }, /pay\.md: has no front matter/));
 
 test("broken YAML names the file instead of crashing", () => {
   const found = check({ "runbooks/errors.md": "---\nalert: [\n---\n" });

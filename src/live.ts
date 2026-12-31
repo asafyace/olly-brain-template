@@ -60,7 +60,7 @@ export async function seen(context: Context, backend: Reader): Promise<{ service
 export async function checkLive(context: Context, backend: Reader): Promise<Finding[]> {
   const findings: Finding[] = [];
   const add = (level: Finding["level"], file: string, message: string) => findings.push({ level, file, message });
-  const { services, runbooks } = context;
+  const { services, runbooks, broken } = context;
   const fileOf = (name: string) => services.find((s) => s.service === name)?.file;
 
   const [readings, now, rules] = await Promise.all([readAll(context, backend), seen(context, backend), backend.alerts()]);
@@ -77,7 +77,7 @@ export async function checkLive(context: Context, backend: Reader): Promise<Find
   }
 
   for (const name of now.services) {
-    if (!fileOf(name)) add("error", "context/services", `"${name}" is running and has no page: npm run draft -- ${name}`);
+    if (!fileOf(name) && !broken.has(name)) add("error", "context/services", `"${name}" is running and has no page: npm run draft -- ${name}`);
   }
   for (const { service, file, quiet } of services) {
     if (!quiet && !now.services.has(service)) add("error", file, `"${service}" has a page and shows no sign of life`);

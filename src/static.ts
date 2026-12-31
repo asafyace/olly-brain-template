@@ -21,10 +21,10 @@ export function words(text: string): number {
 
 /** Everything that can be checked by reading the files, with no system running. */
 export function checkFiles(context: Context, now = new Date()): Finding[] {
-  const { config, services, runbooks, pages, root } = context;
+  const { config, services, runbooks, broken, pages, root } = context;
   const findings = [...context.findings];
   const add = (level: Finding["level"], file: string, message: string) => findings.push({ level, file, message });
-  const known = new Set(services.map((s) => s.service));
+  const known = new Set([...services.map((s) => s.service), ...broken]);
 
   const signalNames = new Set<string>();
   for (const service of services) {
@@ -48,7 +48,7 @@ export function checkFiles(context: Context, now = new Date()): Finding[] {
     alerts.add(runbook.alert);
     if (!known.has(runbook.service)) add("error", runbook.file, `is about "${runbook.service}", which has no page`);
     for (const signal of runbook.look_at) {
-      if (!signalNames.has(signal)) add("error", runbook.file, `says to look at "${signal}", which is not a signal on any service page`);
+      if (!signalNames.has(signal) && !broken.has(signal.split("/")[0]!)) add("error", runbook.file, `says to look at "${signal}", which is not a signal on any service page`);
     }
   }
 
