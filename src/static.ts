@@ -64,6 +64,8 @@ export function checkFiles(context: Context, now = new Date()): Finding[] {
   }
 
   for (const { file, text, raw } of pages) {
+    const open = raw.match(/\bTODO\b/g)?.length ?? 0;
+    if (open) add("warning", file, `still has ${open === 1 ? "one TODO" : `${open} TODOs`}`);
     for (const [, target] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
       if (!target || /^(?:[a-z][a-z0-9+.-]*:|#)/i.test(target)) continue;
       const path = join(root, "..", dirname(file), target.split("#")[0]!);

@@ -39,7 +39,10 @@ test("the file name has to be the service name", () => {
 test("a call to something nobody described is an error", () =>
   finds({ "services/pay.md": service("pay", { calls: "[bank, ledger]" }) }, /calls "ledger", which has no page/));
 
-test("a service nobody owns is an error", () => finds({ "services/pay.md": service("pay", { owner: "TODO" }) }, /no real owner/));
+test("a service nobody owns is an error", () => finds({ "services/pay.md": service("pay", { owner: "unknown" }) }, /no real owner/));
+
+test("an unfinished page is a warning until every TODO is gone", () =>
+  finds({ "services/pay.md": service("pay", { text: "TODO: what it does. TODO: who calls it." }) }, /^warning .*still has 2 TODOs/));
 
 test("a normal range needs an end, and the ends in the right order", () => {
   const signals = (normal: string) => `[{ name: errors, question: q, query: q, normal: ${normal} }]`;
