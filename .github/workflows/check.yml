@@ -23,10 +23,14 @@ jobs:
       - run: npm ci --prefix demo --ignore-scripts
       - run: npm run typecheck
 
-  # The demo system, for real: broken twice, then changed behind the context's back.
+  # The demo system, for real. Each part starts its own copy, so they run side by side.
   demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [healthy, slow-bank, many-reads, new-service]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +38,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run demo
-      - run: npm run demo:test
+      - run: npm run demo:test -- ${{ matrix.part }}
       - if: failure()
         run: docker compose -f demo/compose.yaml logs --tail 60

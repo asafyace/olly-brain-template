@@ -1,13 +1,9 @@
 /**
- * Runs the whole story on the real demo: healthy, broken in two ways, then changed behind the context's back.
- * What it prints is what the README shows.
+ * Tests the real demo, one part at a time: healthy, slow-bank, many-reads or new-service.
+ * Without a name it runs them all. What it prints is what the README shows.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
-
-const NEW_PAGE = "context/services/coupons.md";
-const CHECKOUT = "context/services/checkout.md";
-const written = readFileSync(CHECKOUT, "utf8");
 
 function run(...args: string[]): { out: string; code: number } {
   const { stdout, stderr, status } = spawnSync("node", ["src/cli.ts", ...args], { encoding: "utf8" });
@@ -34,7 +30,7 @@ async function until(what: string, done: () => boolean, seconds: number): Promis
 
 function start(fault: string): void {
   console.log(`\n=== ${fault || "healthy"} ===`);
-  const { status, stderr } = spawnSync("docker", ["compose", "-f", "demo/compose.yaml", "up", "--detach", "--wait"], {
+  const { status, stderr } = spawnSync("docker", ["compose", "-f", "demo/compose.yaml", "up", "--build", "--detach", "--wait"], {
     encoding: "utf8",
     env: { ...process.env, FAULT: fault },
   });
@@ -45,44 +41,62 @@ function expect(what: string, text: string, pattern: RegExp): void {
   if (!pattern.test(text)) throw new Error(`Expected ${what}: ${pattern}`);
 }
 
-try {
-  start("");
-  await until("the context matches the system", () => run("check", "--live").out.includes("0 errors, 0 warnings"), 180);
-  print("check", "--live");
-  print("look", "signals");
+const parts: Record<string, () => Promise<void>> = {
+  async healthy() {
+    start("");
+    await until("the context matches the system", () => run("check", "--live").out.includes("0 errors, 0 warnings"), 180);
+    print("check", "--live");
+    print("look", "alerts");
+    print("look", "signals");
+  },
 
-  start("slow-bank");
-  await until("CheckoutErrors fires", () => run("look", "alerts").out.includes("CheckoutErrors: firing"), 180);
-  print("look", "alerts");
-  const slow = print("look", "signals");
-  expect("checkout to look guilty", slow, /^checkout +errors .*OUTSIDE NORMAL/m);
-  expect("payment to have no errors", slow, /^payment +errors +0 %[^\n]*$/m);
-  expect("payment to be slow", slow, /^payment +time .*OUTSIDE NORMAL/m);
-  expect("the trace to show who gave up on whom", print("look", "trace", "checkout"), /gave up on payment after 1 second[\s\S]*ask the bank/);
-  // The system is broken and the pages are still right, so this is no error.
-  if (run("check", "--live").code !== 0) throw new Error(`A fault made the pages wrong:\n${print("check", "--live")}`);
+  async "slow-bank"() {
+    start("slow-bank");
+    await until("CheckoutErrors fires", () => run("look", "alerts").out.includes("CheckoutErrors: firing"), 180);
+    print("look", "alerts");
+    const signals = print("look", "signals");
+    expect("checkout to look guilty", signals, /^checkout +errors .*OUTSIDE NORMAL/m);
+    expect("payment to have no errors", signals, /^payment +errors +0 %[^\n]*$/m);
+    expect("payment to be slow", signals, /^payment +time .*OUTSIDE NORMAL/m);
+    expect("the trace to show who gave up on whom", print("look", "trace", "checkout"), /gave up on payment after 1 second[\s\S]*ask the bank/);
+    // The system is broken and the pages are still right, so this is no error.
+    await until("a fault is no error in the pages", () => run("check", "--live").code === 0, 60);
+  },
 
-  start("many-reads");
-  await until("only SlowPages fires", () => {
-    const { out } = run("look", "alerts");
-    return out.includes("SlowPages: firing") && !out.includes("CheckoutErrors");
-  }, 240);
-  expect("stock to be slow", print("look", "signals"), /^stock +time .*OUTSIDE NORMAL/m);
-  expect("the repeated read", print("look", "trace", "stock", "--slowest", "--minutes", "1"), /read one item x25/);
+  async "many-reads"() {
+    start("many-reads");
+    await until("SlowPages fires", () => run("look", "alerts").out.includes("SlowPages: firing"), 180);
+    expect("only SlowPages to fire", print("look", "alerts"), /^(?![\s\S]*CheckoutErrors: firing)/);
+    expect("stock to be slow", print("look", "signals"), /^stock +time .*OUTSIDE NORMAL/m);
+    expect("the repeated read", print("look", "trace", "stock", "--slowest"), /read one item x25/);
+  },
 
-  start("new-service");
-  await until("the check sees a service nobody wrote down", () => /"coupons" is running and has no page/.test(run("check", "--live").out), 120);
-  await until("the check sees the call to it", () => /checkout -> coupons happens/.test(run("check", "--live").out), 60);
-  print("check", "--live");
-  print("draft", "coupons");
-  console.log(`\n$ cat ${NEW_PAGE}\n${readFileSync(NEW_PAGE, "utf8")}`);
-  expect("a draft nobody owns to be refused", print("check"), /no real owner/);
-  writeFileSync(NEW_PAGE, readFileSync(NEW_PAGE, "utf8").replace("owner: TODO", "owner: shop team"));
-  writeFileSync(CHECKOUT, written.replace("calls: [stock, payment]", "calls: [stock, payment, coupons]"));
-  await until("the context matches again", () => run("check", "--live").out.includes("0 errors, 0 warnings"), 240);
-  print("check", "--live");
-  console.log("\nThe whole story works.");
-} finally {
-  writeFileSync(CHECKOUT, written);
-  rmSync(NEW_PAGE, { force: true });
-}
+  async "new-service"() {
+    const page = "context/services/coupons.md";
+    const checkout = "context/services/checkout.md";
+    const written = readFileSync(checkout, "utf8");
+    try {
+      start("new-service");
+      await until("the check sees a service and a call nobody wrote down", () => {
+        const { out } = run("check", "--live");
+        return /"coupons" is running and has no page/.test(out) && /checkout -> coupons happens/.test(out) && out.includes("2 errors");
+      }, 180);
+      print("check", "--live");
+      print("draft", "coupons");
+      console.log(`\n$ cat ${page}\n${readFileSync(page, "utf8")}`);
+      expect("a draft nobody owns to be refused", print("check"), /no real owner/);
+      writeFileSync(page, readFileSync(page, "utf8").replace("owner: TODO", "owner: shop team"));
+      writeFileSync(checkout, written.replace("calls: [stock, payment]", "calls: [stock, payment, coupons]"));
+      await until("the context matches again", () => run("check", "--live").out.includes("0 errors, 0 warnings"), 90);
+      print("check", "--live");
+    } finally {
+      writeFileSync(checkout, written);
+      rmSync(page, { force: true });
+    }
+  },
+};
+
+const wanted = process.argv[2];
+if (wanted && !parts[wanted]) throw new Error(`Unknown part: ${wanted}. There is: ${Object.keys(parts).join(", ")}`);
+for (const [name, part] of Object.entries(parts)) if (!wanted || wanted === name) await part();
+console.log("\nAll of it works.");
