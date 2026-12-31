@@ -1,5 +1,7 @@
 # olly-brain-template
 
+[![tests](https://github.com/asafyace/olly-brain-template/actions/workflows/check.yml/badge.svg)](https://github.com/asafyace/olly-brain-template/actions/workflows/check.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![node 22.18+](https://img.shields.io/badge/node-22.18%2B-339933)
+
 A template for writing down what an AI agent should know about your system before it gets paged, with a check that compares those pages with the running system.
 
 A runbook that went stale is worse for an agent than for a person. A person works around it, an agent believes it.
