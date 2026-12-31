@@ -57,6 +57,8 @@ export interface Context {
   config: Config;
   services: Service[];
   runbooks: Runbook[];
+  /** Pages that exist and can't be used until they are fixed. Nothing else should be reported as missing because of them. */
+  broken: Set<string>;
   /** Every Markdown file, with its text after the front matter. */
   pages: { file: string; text: string; raw: string }[];
   findings: Finding[];
@@ -156,6 +158,7 @@ export function loadContext(folder: string): Context {
   const pages: Context["pages"] = [];
   const services: Service[] = [];
   const runbooks: Runbook[] = [];
+  const broken = new Set<string>();
   const name = (path: string) => relative(join(folder, ".."), path);
   const fail = (file: string, message: string) => findings.push({ level: "error", file, message });
 
@@ -192,12 +195,15 @@ export function loadContext(folder: string): Context {
       const { file, matter } = read(path);
       if (matter === undefined) {
         fail(file, "has no front matter (the part between two --- lines at the top)");
+        broken.add(basename(file, ".md"));
         continue;
       }
       const { value, problem: yamlProblem } = readYaml(matter);
       const problems = yamlProblem ? [yamlProblem] : shapeProblems(value, shape, "the front matter");
-      if (problems.length) problems.forEach((message) => fail(file, message));
-      else keep(value as Record<string, unknown>, file);
+      if (problems.length) {
+        problems.forEach((message) => fail(file, message));
+        broken.add(basename(file, ".md"));
+      } else keep(value as Record<string, unknown>, file);
     }
   };
 
@@ -206,8 +212,10 @@ export function loadContext(folder: string): Context {
     for (const [i, signal] of (value.signals as unknown[]).entries()) {
       const label = (signal as Signal | null)?.name ?? i + 1;
       const problems = signalProblems(signal, `signal "${label}"`);
-      if (problems.length) problems.forEach((message) => fail(file, message));
-      else signals.push(signal as Signal);
+      if (problems.length) {
+        problems.forEach((message) => fail(file, message));
+        broken.add(basename(file, ".md"));
+      } else signals.push(signal as Signal);
     }
     services.push({ ...(value as unknown as Service), quiet: value.quiet === true, signals, file });
     if (value.service !== basename(file, ".md")) fail(file, `describes "${value.service}", so the file should be called ${value.service}.md`);
@@ -215,9 +223,9 @@ export function loadContext(folder: string): Context {
   readAll("runbooks", RUNBOOK, (value, file) => runbooks.push({ ...(value as unknown as Runbook), file }));
   readAll("incidents", INCIDENT, (value, file) => {
     for (const service of value.services as string[]) {
-      if (!services.some((s) => s.service === service)) fail(file, `names the service "${service}", which has no page`);
+      if (!services.some((s) => s.service === service) && !broken.has(service)) fail(file, `names the service "${service}", which has no page`);
     }
   });
 
-  return { root: folder, config: config as Config, services, runbooks, pages, findings };
+  return { root: folder, config: config as Config, services, runbooks, broken, pages, findings };
 }
