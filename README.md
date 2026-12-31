@@ -1,4 +1,4 @@
-# oncall-context
+# olly-brain-template
 
 What an AI agent should know about your system before it gets paged, and a check that it's still true.
 
@@ -30,7 +30,7 @@ error    context/services/checkout.md: checkout -> coupons happens and is not wr
 You need Docker and Node 22.18 or newer. No account and no key.
 
 ```bash
-git clone https://github.com/asafyace/oncall-context && cd oncall-context
+git clone https://github.com/asafyace/olly-brain-template && cd olly-brain-template
 npm ci
 FAULT=slow-bank npm run demo
 ```
