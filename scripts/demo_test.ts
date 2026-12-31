@@ -79,13 +79,18 @@ const parts: Record<string, () => Promise<void>> = {
       start("new-service");
       await until("the check sees a service and a call nobody wrote down", () => {
         const { out } = run("check", "--live");
-        return /"coupons" is running and has no page/.test(out) && /checkout -> coupons happens/.test(out) && out.includes("2 errors");
+        return /"coupons" is running and has no page/.test(out) && /checkout -> coupons happens/.test(out) && out.includes("2 errors, 0 warnings");
       }, 180);
       print("check", "--live");
       print("draft", "coupons");
       console.log(`\n$ cat ${page}\n${readFileSync(page, "utf8")}`);
       expect("a draft nobody owns to be refused", print("check"), /no real owner/);
-      writeFileSync(page, readFileSync(page, "utf8").replace("owner: TODO", "owner: shop team"));
+      const filledIn = readFileSync(page, "utf8")
+        .replace("owner: TODO", "owner: shop team")
+        .replace("tier: TODO", "tier: high")
+        .replace(/TODO: what[^\n]*/, "Works out the discount. When it breaks, checkout fails with it.")
+        .replace(/TODO: the thing[^\n]*/, "It was added in a hurry and nobody has seen it fail yet.");
+      writeFileSync(page, filledIn);
       writeFileSync(checkout, written.replace("calls: [stock, payment]", "calls: [stock, payment, coupons]"));
       await until("the context matches again", () => run("check", "--live").out.includes("0 errors, 0 warnings"), 90);
       print("check", "--live");
