@@ -75,6 +75,10 @@ The bank was slow, checkout stopped waiting, and the one that gave up counted th
 
 **With an agent:** open the folder in any coding agent that can run commands and ask "What is wrong with the shop?" Many read [AGENTS.md](AGENTS.md) by themselves. If yours doesn't, tell it to. The commands above are all it needs.
 
+## Use it with Olly
+
+The [olly](olly) folder has a debugging skill and a few rules for Olly, the Coralogix observability agent. It has not been tested on a live tenant yet.
+
 ## Use it for your own system
 
 It works with anything that speaks the Prometheus API, for queries and for alert rules. Traces come from Jaeger, and you can leave them out.
